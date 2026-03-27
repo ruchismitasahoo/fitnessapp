@@ -1,0 +1,400 @@
+{% extends 'base.html' %}
+{% block title %}Setup Profile - FitAI{% endblock %}
+
+{% block content %}
+<style>
+@keyframes slideUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+@keyframes slideIn { from{opacity:0;transform:translateX(40px)} to{opacity:1;transform:translateX(0)} }
+@keyframes slideOut { from{opacity:1;transform:translateX(0)} to{opacity:0;transform:translateX(-40px)} }
+@keyframes glow { 0%,100%{box-shadow:0 0 15px rgba(34,197,94,0.3)} 50%{box-shadow:0 0 35px rgba(34,197,94,0.7)} }
+@keyframes ripple { 0%{transform:scale(0);opacity:0.6} 100%{transform:scale(4);opacity:0} }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+@keyframes checkIn { 0%{transform:scale(0) rotate(-180deg);opacity:0} 60%{transform:scale(1.3) rotate(10deg)} 100%{transform:scale(1) rotate(0deg);opacity:1} }
+
+.profile-bg { background:linear-gradient(135deg,#f0fdf4 0%,#dcfce7 30%,#f0f9ff 70%,#fefce8 100%); min-height:100vh; }
+
+.step-card { display:none; animation:slideIn 0.5s cubic-bezier(0.16,1,0.3,1) forwards; }
+.step-card.active { display:block; }
+
+.wizard-step {
+    display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer;
+    transition:all 0.3s;
+}
+.wizard-dot {
+    width:44px; height:44px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; font-weight:700; transition:all 0.4s;
+    border:2px solid #e5e7eb;
+    background:white; color:#9ca3af;
+}
+.wizard-dot.active { background:linear-gradient(135deg,#22c55e,#16a34a); color:white; border-color:#22c55e; animation:glow 2s ease-in-out infinite; transform:scale(1.1); }
+.wizard-dot.done { background:linear-gradient(135deg,#22c55e,#16a34a); color:white; border-color:#22c55e; }
+.wizard-label { font-size:11px; font-weight:600; color:#9ca3af; transition:all 0.3s; white-space:nowrap; }
+.wizard-label.active { color:#16a34a; }
+.wizard-label.done { color:#16a34a; }
+.wizard-line { flex:1; height:2px; background:#e5e7eb; transition:all 0.4s; margin-top:-20px; }
+.wizard-line.done { background:linear-gradient(90deg,#22c55e,#16a34a); }
+
+.fancy-input {
+    width:100%; padding:13px 16px; border-radius:14px;
+    border:2px solid #e5e7eb; background:white;
+    font-size:14px; color:#1f2937; transition:all 0.3s;
+}
+.fancy-input:focus { border-color:#22c55e; box-shadow:0 0 0 4px rgba(34,197,94,0.1); outline:none; background:#f0fdf4; }
+.fancy-input:valid:not(:placeholder-shown) { border-color:#22c55e; }
+
+.fancy-label { font-size:12px; font-weight:700; color:#6b7280; display:block; margin-bottom:7px; letter-spacing:0.5px; text-transform:uppercase; }
+
+.diet-card {
+    border:2px solid #e5e7eb; border-radius:18px; padding:16px 12px;
+    text-align:center; cursor:pointer; transition:all 0.3s; background:white;
+    position:relative; overflow:hidden;
+}
+.diet-card:hover { transform:translateY(-3px); box-shadow:0 12px 24px rgba(0,0,0,0.08); }
+.diet-card.selected-veg { border-color:#22c55e; background:linear-gradient(135deg,#f0fdf4,#dcfce7); box-shadow:0 8px 24px rgba(34,197,94,0.2); transform:translateY(-3px); }
+.diet-card.selected-nonveg { border-color:#ef4444; background:linear-gradient(135deg,#fef2f2,#fee2e2); box-shadow:0 8px 24px rgba(239,68,68,0.2); transform:translateY(-3px); }
+.diet-card.selected-egg { border-color:#f59e0b; background:linear-gradient(135deg,#fffbeb,#fef3c7); box-shadow:0 8px 24px rgba(245,158,11,0.2); transform:translateY(-3px); }
+.diet-card .check-badge { position:absolute; top:8px; right:8px; width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; opacity:0; transition:all 0.3s; }
+.diet-card.selected-veg .check-badge, .diet-card.selected-nonveg .check-badge, .diet-card.selected-egg .check-badge { opacity:1; animation:checkIn 0.4s ease forwards; }
+.diet-card.selected-veg .check-badge { background:#22c55e; color:white; }
+.diet-card.selected-nonveg .check-badge { background:#ef4444; color:white; }
+.diet-card.selected-egg .check-badge { background:#f59e0b; color:white; }
+
+.btn-next {
+    background:linear-gradient(135deg,#22c55e,#16a34a);
+    color:white; font-weight:700; padding:14px 32px;
+    border-radius:14px; font-size:15px; border:none; cursor:pointer;
+    position:relative; overflow:hidden; transition:all 0.3s;
+    box-shadow:0 8px 24px rgba(34,197,94,0.3);
+}
+.btn-next:hover { transform:translateY(-2px); box-shadow:0 16px 40px rgba(34,197,94,0.4); }
+.btn-next .shine { position:absolute; top:0; left:-100%; width:60%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent); transition:left 0.5s; }
+.btn-next:hover .shine { left:150%; }
+
+.btn-back { background:white; color:#6b7280; font-weight:600; padding:14px 24px; border-radius:14px; font-size:14px; border:2px solid #e5e7eb; cursor:pointer; transition:all 0.3s; }
+.btn-back:hover { border-color:#22c55e; color:#16a34a; background:#f0fdf4; }
+
+.ripple-el { position:absolute; border-radius:50%; background:rgba(255,255,255,0.4); animation:ripple 0.6s linear; pointer-events:none; }
+
+.notify-toggle { display:flex; align-items:center; gap:12px; padding:14px 16px; border-radius:14px; border:2px solid #e5e7eb; background:white; cursor:pointer; transition:all 0.3s; }
+.notify-toggle:hover { border-color:#22c55e; background:#f0fdf4; }
+.notify-toggle.on { border-color:#22c55e; background:linear-gradient(135deg,#f0fdf4,#dcfce7); }
+.toggle-switch { width:44px; height:24px; border-radius:12px; background:#e5e7eb; position:relative; transition:all 0.3s; flex-shrink:0; }
+.toggle-switch.on { background:linear-gradient(135deg,#22c55e,#16a34a); }
+.toggle-knob { width:18px; height:18px; border-radius:50%; background:white; position:absolute; top:3px; left:3px; transition:all 0.3s; box-shadow:0 2px 4px rgba(0,0,0,0.2); }
+.toggle-switch.on .toggle-knob { left:23px; }
+
+.section-header { display:flex; align-items:center; gap:10px; margin-bottom:20px; }
+.section-icon { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
+
+.weight-display { text-align:center; padding:16px; border-radius:16px; background:linear-gradient(135deg,#f0fdf4,#dcfce7); border:2px solid #bbf7d0; }
+</style>
+
+<div class="profile-bg py-8 px-4">
+    <div class="max-w-2xl mx-auto" style="animation:slideUp 0.6s ease forwards">
+
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="w-16 h-16 bg-gradient-to-br from-green-400 to-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-xl" style="animation:glow 3s ease-in-out infinite">
+                <span class="text-3xl">{% if is_edit %}✏️{% else %}🎯{% endif %}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">{% if is_edit %}Edit Your Profile{% else %}Build Your Fitness Profile{% endif %}</h1>
+            <p class="text-gray-500 mt-2 text-sm">{% if is_edit %}Update your details — your plan stays saved{% else %}Complete 4 steps to get your personalized AI diet plan{% endif %}</p>
+        </div>
+
+        <!-- Wizard Steps -->
+        <div class="flex items-center px-4 mb-8">
+            <div class="wizard-step" onclick="goToStep(1)">
+                <div class="wizard-dot active" id="wd1">👤</div>
+                <span class="wizard-label active" id="wl1">Personal</span>
+            </div>
+            <div class="wizard-line" id="wline1"></div>
+            <div class="wizard-step" onclick="goToStep(2)">
+                <div class="wizard-dot" id="wd2">⚖️</div>
+                <span class="wizard-label" id="wl2">Goals</span>
+            </div>
+            <div class="wizard-line" id="wline2"></div>
+            <div class="wizard-step" onclick="goToStep(3)">
+                <div class="wizard-dot" id="wd3">🥗</div>
+                <span class="wizard-label" id="wl3">Diet</span>
+            </div>
+            <div class="wizard-line" id="wline3"></div>
+            <div class="wizard-step" onclick="goToStep(4)">
+                <div class="wizard-dot" id="wd4">🔔</div>
+                <span class="wizard-label" id="wl4">Notify</span>
+            </div>
+        </div>
+
+        <form method="post" id="profileForm">
+            {% csrf_token %}
+
+            <!-- Hidden inputs for food preference and toggles -->
+            <input type="hidden" name="food_preference" id="foodPrefInput" value="{{ profile.food_preference|default:'vegetarian' }}">
+            <input type="hidden" name="notify_email" id="notifyEmailInput" value="{% if profile.notify_email or not profile %}on{% endif %}">
+
+            <!-- STEP 1: Personal Info -->
+            <div class="step-card active bg-white rounded-3xl shadow-xl p-6 sm:p-8" id="step1">
+                <div class="section-header">
+                    <div class="section-icon bg-green-100">👤</div>
+                    <div>
+                        <h2 class="font-bold text-gray-900 text-lg">Personal Information</h2>
+                        <p class="text-gray-400 text-xs">Tell us about yourself</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="fancy-label">🎂 Age</label>
+                        <input type="number" name="age" value="{{ profile.age|default:'' }}" required min="10" max="100" class="fancy-input" placeholder="25">
+                    </div>
+                    <div>
+                        <label class="fancy-label">⚧ Gender</label>
+                        <select name="gender" required class="fancy-input">
+                            <option value="">Select gender</option>
+                            <option value="male" {% if profile.gender == 'male' %}selected{% endif %}>Male 👨</option>
+                            <option value="female" {% if profile.gender == 'female' %}selected{% endif %}>Female 👩</option>
+                            <option value="other" {% if profile.gender == 'other' %}selected{% endif %}>Other 🧑</option>
+                        </select>
+                    </div>
+                    <div class="col-span-2">
+                        <label class="fancy-label">📏 Height (cm)</label>
+                        <input type="number" name="height_cm" value="{{ profile.height_cm|default:'' }}" required min="100" max="250" step="0.1" class="fancy-input" placeholder="170">
+                    </div>
+                </div>
+                <div class="flex justify-end mt-6">
+                    <button type="button" class="btn-next" onclick="nextStep(1); addRipple(event)">
+                        <span class="shine"></span>Next: Weight Goals →
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 2: Weight Goals -->
+            <div class="step-card bg-white rounded-3xl shadow-xl p-6 sm:p-8" id="step2">
+                <div class="section-header">
+                    <div class="section-icon bg-blue-100">⚖️</div>
+                    <div>
+                        <h2 class="font-bold text-gray-900 text-lg">Weight Goals</h2>
+                        <p class="text-gray-400 text-xs">Set your target and timeline</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                    <div>
+                        <label class="fancy-label">⚖️ Current (kg)</label>
+                        <input type="number" name="current_weight_kg" value="{{ profile.current_weight_kg|default:'' }}" required min="30" max="300" step="0.1" class="fancy-input" placeholder="80" oninput="updateWeightCalc()">
+                    </div>
+                    <div>
+                        <label class="fancy-label">🎯 Target (kg)</label>
+                        <input type="number" name="target_weight_kg" value="{{ profile.target_weight_kg|default:'' }}" required min="30" max="300" step="0.1" class="fancy-input" placeholder="70" oninput="updateWeightCalc()">
+                    </div>
+                    <div>
+                        <label class="fancy-label">📅 Duration (weeks)</label>
+                        <input type="number" name="duration_weeks" value="{{ profile.duration_weeks|default:'' }}" required min="1" max="104" class="fancy-input" placeholder="12" oninput="updateWeightCalc()">
+                    </div>
+                </div>
+                <!-- Live calc display -->
+                <div class="weight-display" id="weightCalc">
+                    <div class="text-2xl mb-1">📊</div>
+                    <p class="text-gray-500 text-sm">Fill in your weights to see your goal summary</p>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button type="button" class="btn-back" onclick="prevStep(2)">← Back</button>
+                    <button type="button" class="btn-next" onclick="nextStep(2); addRipple(event)">
+                        <span class="shine"></span>Next: Food Preferences →
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 3: Food Preferences -->
+            <div class="step-card bg-white rounded-3xl shadow-xl p-6 sm:p-8" id="step3">
+                <div class="section-header">
+                    <div class="section-icon bg-orange-100">🥗</div>
+                    <div>
+                        <h2 class="font-bold text-gray-900 text-lg">Food Preferences</h2>
+                        <p class="text-gray-400 text-xs">Customize your meal plan</p>
+                    </div>
+                </div>
+
+                <label class="fancy-label mb-3">🍽️ Diet Type — Pick One</label>
+                <div class="grid grid-cols-3 gap-3 mb-5">
+                    <div class="diet-card {% if profile.food_preference == 'vegetarian' or not profile %}selected-veg{% endif %}" id="card-veg" onclick="selectDiet('vegetarian')">
+                        <div class="check-badge">✓</div>
+                        <div class="text-3xl mb-2">🥦</div>
+                        <div class="font-bold text-sm text-gray-800">Vegetarian</div>
+                        <div class="text-xs text-gray-400 mt-1">Plant-based</div>
+                    </div>
+                    <div class="diet-card {% if profile.food_preference == 'non_vegetarian' %}selected-nonveg{% endif %}" id="card-nonveg" onclick="selectDiet('non_vegetarian')">
+                        <div class="check-badge">✓</div>
+                        <div class="text-3xl mb-2">🍗</div>
+                        <div class="font-bold text-sm text-gray-800">Non-Veg</div>
+                        <div class="text-xs text-gray-400 mt-1">Includes meat</div>
+                    </div>
+                    <div class="diet-card {% if profile.food_preference == 'eggetarian' %}selected-egg{% endif %}" id="card-egg" onclick="selectDiet('eggetarian')">
+                        <div class="check-badge">✓</div>
+                        <div class="text-3xl mb-2">🥚</div>
+                        <div class="font-bold text-sm text-gray-800">Eggetarian</div>
+                        <div class="text-xs text-gray-400 mt-1">Veg + Eggs</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="fancy-label">🚫 Foods to Avoid</label>
+                        <input type="text" name="foods_to_avoid" value="{{ profile.foods_to_avoid|default:'' }}" class="fancy-input" placeholder="e.g. broccoli, mushrooms">
+                    </div>
+                    <div>
+                        <label class="fancy-label">✅ Preferred Foods</label>
+                        <input type="text" name="foods_to_include" value="{{ profile.foods_to_include|default:'' }}" class="fancy-input" placeholder="e.g. paneer, oats, chicken">
+                    </div>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button type="button" class="btn-back" onclick="prevStep(3)">← Back</button>
+                    <button type="button" class="btn-next" onclick="nextStep(3); addRipple(event)">
+                        <span class="shine"></span>Next: Notifications →
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 4: Notifications -->
+            <div class="step-card bg-white rounded-3xl shadow-xl p-6 sm:p-8" id="step4">
+                <div class="section-header">
+                    <div class="section-icon bg-purple-100">🔔</div>
+                    <div>
+                        <h2 class="font-bold text-gray-900 text-lg">Daily Reminders</h2>
+                        <p class="text-gray-400 text-xs">Get your plan delivered at 8 AM every day</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3 mb-6">
+                    <div class="notify-toggle {% if profile.notify_email or not profile %}on{% endif %}" id="emailToggle" onclick="toggleNotify('email')">
+                        <div class="toggle-switch {% if profile.notify_email or not profile %}on{% endif %}" id="emailSwitch">
+                            <div class="toggle-knob"></div>
+                        </div>
+                        <div class="flex-1">
+                            <div class="font-semibold text-gray-800 text-sm">📧 Email Notifications</div>
+                            <div class="text-xs text-gray-400">Receive full day plan in your inbox at 8 AM</div>
+                        </div>
+                        <span class="text-xs font-bold {% if profile.notify_email or not profile %}text-green-600{% else %}text-gray-400{% endif %}" id="emailStatus">{% if profile.notify_email or not profile %}ON{% else %}OFF{% endif %}</span>
+                    </div>
+                </div>
+
+                <!-- Summary card -->
+                <div class="p-4 rounded-2xl mb-6" style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #bbf7d0">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-lg">✨</span>
+                        <span class="font-bold text-green-800 text-sm">You're all set!</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs text-green-700">
+                        <div class="flex items-center gap-1">✅ Personalized 7-day plan</div>
+                        <div class="flex items-center gap-1">✅ No repeated meals</div>
+                        <div class="flex items-center gap-1">✅ Calories per meal</div>
+                        <div class="flex items-center gap-1">✅ Protein tracking</div>
+                        <div class="flex items-center gap-1">✅ Fruits included daily</div>
+                        <div class="flex items-center gap-1">✅ 8 AM reminders</div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between">
+                    <button type="button" class="btn-back" onclick="prevStep(4)">← Back</button>
+                    <button type="submit" class="btn-next" onclick="addRipple(event)" style="padding:14px 28px">
+                        <span class="shine"></span>{% if is_edit %}💾 Save Changes{% else %}🚀 Save & Generate My Plan{% endif %}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+var currentStep = 1;
+
+function goToStep(n) {
+    if (n > currentStep) return; // only go back via clicking
+    showStep(n);
+}
+
+function nextStep(from) {
+    if (from < 4) showStep(from + 1);
+}
+
+function prevStep(from) {
+    if (from > 1) showStep(from - 1);
+}
+
+function showStep(n) {
+    document.getElementById('step' + currentStep).classList.remove('active');
+    currentStep = n;
+    document.getElementById('step' + n).classList.add('active');
+    updateWizard();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateWizard() {
+    for (var i = 1; i <= 4; i++) {
+        var dot = document.getElementById('wd' + i);
+        var lbl = document.getElementById('wl' + i);
+        dot.className = 'wizard-dot ' + (i < currentStep ? 'done' : i === currentStep ? 'active' : '');
+        lbl.className = 'wizard-label ' + (i < currentStep ? 'done' : i === currentStep ? 'active' : '');
+        if (i < 4) {
+            var line = document.getElementById('wline' + i);
+            line.className = 'wizard-line ' + (i < currentStep ? 'done' : '');
+        }
+    }
+}
+
+function selectDiet(type) {
+    document.getElementById('foodPrefInput').value = type;
+    var cards = { vegetarian: 'card-veg', non_vegetarian: 'card-nonveg', eggetarian: 'card-egg' };
+    var classes = { vegetarian: 'selected-veg', non_vegetarian: 'selected-nonveg', eggetarian: 'selected-egg' };
+    Object.keys(cards).forEach(function(k) {
+        var c = document.getElementById(cards[k]);
+        c.classList.remove('selected-veg', 'selected-nonveg', 'selected-egg');
+        if (k === type) c.classList.add(classes[k]);
+    });
+}
+
+function toggleNotify(type) {
+    var sw = document.getElementById(type + 'Switch');
+    var toggle = document.getElementById(type + 'Toggle');
+    var status = document.getElementById(type + 'Status');
+    var input = document.getElementById('notify' + (type === 'email' ? 'Email' : 'Sms') + 'Input');
+    var isOn = sw.classList.contains('on');
+    if (isOn) {
+        sw.classList.remove('on'); toggle.classList.remove('on');
+        status.textContent = 'OFF'; status.className = 'text-xs font-bold text-gray-400';
+        input.value = '';
+    } else {
+        sw.classList.add('on'); toggle.classList.add('on');
+        status.textContent = 'ON'; status.className = 'text-xs font-bold text-green-600';
+        input.value = 'on';
+    }
+}
+
+function updateWeightCalc() {
+    var cw = parseFloat(document.querySelector('[name=current_weight_kg]').value);
+    var tw = parseFloat(document.querySelector('[name=target_weight_kg]').value);
+    var dw = parseInt(document.querySelector('[name=duration_weeks]').value);
+    var el = document.getElementById('weightCalc');
+    if (cw && tw && dw && cw > tw) {
+        var diff = (cw - tw).toFixed(1);
+        var perWeek = (diff / dw).toFixed(2);
+        var deficit = Math.round((diff * 7700) / (dw * 7));
+        el.innerHTML = '<div class="grid grid-cols-3 gap-3 text-center">' +
+            '<div><div class="text-xl font-extrabold text-green-700">' + diff + 'kg</div><div class="text-xs text-gray-500">To Lose</div></div>' +
+            '<div><div class="text-xl font-extrabold text-blue-700">' + perWeek + 'kg</div><div class="text-xs text-gray-500">Per Week</div></div>' +
+            '<div><div class="text-xl font-extrabold text-orange-700">' + deficit + '</div><div class="text-xs text-gray-500">kcal deficit/day</div></div>' +
+            '</div>';
+    } else {
+        el.innerHTML = '<div class="text-2xl mb-1">📊</div><p class="text-gray-500 text-sm">Fill in your weights to see your goal summary</p>';
+    }
+}
+
+function addRipple(e) {
+    var btn = e.currentTarget, rect = btn.getBoundingClientRect();
+    var size = Math.max(rect.width, rect.height);
+    var el = document.createElement('span');
+    el.className = 'ripple-el';
+    el.style.cssText = 'width:'+size+'px;height:'+size+'px;left:'+(e.clientX-rect.left-size/2)+'px;top:'+(e.clientY-rect.top-size/2)+'px';
+    btn.appendChild(el);
+    setTimeout(function(){ el.remove(); }, 700);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Generating Your Diet Plan - FitAI{% endblock %}
+
+{% block content %}
+<div class="min-h-screen gradient-bg flex items-center justify-center px-4">
+
+    <div class="text-center max-w-md w-full">
+        <!-- Animated icon -->
+        <div class="relative w-32 h-32 mx-auto mb-8">
+            <div class="absolute inset-0 bg-green-500 rounded-full opacity-20 animate-ping"></div>
+            <div class="absolute inset-2 bg-green-500 rounded-full opacity-30 animate-ping" style="animation-delay:0.3s"></div>
+            <div class="relative w-32 h-32 bg-gradient-to-br from-green-400 to-emerald-600 rounded-full flex items-center justify-center shadow-2xl shadow-green-500/50">
+                <span class="text-5xl float-anim">🤖</span>
+            </div>
+        </div>
+
+        <h1 class="text-3xl font-bold text-white mb-3">Crafting Your Plan</h1>
+        <p class="text-green-200 mb-8" id="statusText">Analyzing your profile...</p>
+
+        <!-- Progress bar -->
+        <div class="bg-white/10 rounded-full h-3 mb-4 overflow-hidden">
+            <div class="bg-gradient-to-r from-green-400 to-emerald-300 h-3 rounded-full transition-all duration-700 ease-out"
+                 id="progressBar" style="width: 0%"></div>
+        </div>
+        <p class="text-green-300 text-sm" id="progressText">0% complete</p>
+
+        <!-- Steps -->
+        <div class="mt-10 space-y-3 text-left" id="stepsList">
+            <div class="flex items-center gap-3 text-sm text-white/30" id="step1">
+                <span id="step1icon">⏳</span>
+                <span>Calculating your calorie & protein targets</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm text-white/30" id="step2">
+                <span id="step2icon">⏳</span>
+                <span>Building personalized meal combinations</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm text-white/30" id="step3">
+                <span id="step3icon">⏳</span>
+                <span>Ensuring no meal repetitions across 7 days</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm text-white/30" id="step4">
+                <span id="step4icon">⏳</span>
+                <span>Adding calorie & protein details per meal</span>
+            </div>
+        </div>
+
+        <!-- Hidden form -->
+        <form id="generateForm" method="post" action="{% url 'generate_plan' %}">
+            {% csrf_token %}
+        </form>
+    </div>
+</div>
+
+<script>
+    var progress = 0;
+
+    function setProgress(val, status) {
+        progress = val;
+        document.getElementById('progressBar').style.width = val + '%';
+        document.getElementById('progressText').textContent = val + '% complete';
+        document.getElementById('statusText').textContent = status;
+    }
+
+    function activateStep(stepId, iconId) {
+        var el = document.getElementById(stepId);
+        var icon = document.getElementById(iconId);
+        el.classList.remove('text-white/30');
+        el.classList.add('text-green-300');
+        icon.textContent = '✅';
+    }
+
+    // Animate progress
+    setTimeout(function() { setProgress(20, 'Calculating your calorie & protein targets...'); activateStep('step1','step1icon'); }, 300);
+    setTimeout(function() { setProgress(45, 'Building personalized meal combinations...'); activateStep('step2','step2icon'); }, 900);
+    setTimeout(function() { setProgress(70, 'Ensuring no meal repetitions across 7 days...'); activateStep('step3','step3icon'); }, 1500);
+    setTimeout(function() { setProgress(90, 'Adding calorie & protein details per meal...'); activateStep('step4','step4icon'); }, 2100);
+    setTimeout(function() { setProgress(99, 'Almost ready! Finalizing your plan...'); }, 2700);
+
+    // Submit form to trigger AI generation
+    setTimeout(function() {
+        document.getElementById('generateForm').submit();
+    }, 800);
+</script>
+{% endblock %}

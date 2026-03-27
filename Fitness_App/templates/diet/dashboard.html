@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - FitAI{% endblock %}
+{% block extra_head %}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{font-family:'Plus Jakarta Sans',sans-serif;box-sizing:border-box;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes orb1{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-30px)}}
+@keyframes orb2{0%,100%{transform:translate(0,0)}50%{transform:translate(-30px,40px)}}
+@keyframes barFill{from{width:0}to{width:var(--w)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.4)}}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes glow{0%,100%{box-shadow:0 0 16px rgba(34,197,94,.35)}50%{box-shadow:0 0 32px rgba(34,197,94,.7)}}
+
+.dash-bg{min-height:100vh;background:linear-gradient(135deg,#030a05 0%,#071209 40%,#040c07 100%);position:relative;overflow-x:hidden;}
+.orb{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0;}
+.orb1{width:500px;height:500px;background:radial-gradient(circle,rgba(34,197,94,.09),transparent 70%);top:-100px;right:-100px;animation:orb1 15s ease-in-out infinite;}
+.orb2{width:400px;height:400px;background:radial-gradient(circle,rgba(16,185,129,.06),transparent 70%);bottom:-80px;left:-80px;animation:orb2 20s ease-in-out infinite;}
+
+.glass{background:rgba(255,255,255,.04);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.07);}
+.glass-green{background:rgba(34,197,94,.06);backdrop-filter:blur(20px);border:1px solid rgba(34,197,94,.15);}
+
+.shimmer-text{background:linear-gradient(90deg,#22c55e,#34d399,#86efac,#22c55e);background-size:300% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:shimmer 4s linear infinite;}
+
+/* Stat cards */
+.stat-card{border-radius:16px;padding:16px;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s;cursor:default;animation:fadeUp .5s ease both;}
+.stat-card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,.4);}
+
+/* Day sidebar buttons */
+.day-btn{width:100%;text-align:left;padding:9px 12px;border-radius:11px;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px;border:1.5px solid rgba(255,255,255,.06);cursor:pointer;background:rgba(255,255,255,.03);color:rgba(255,255,255,.45);transition:all .2s;position:relative;overflow:hidden;}
+.day-btn:hover{background:rgba(34,197,94,.1);color:#86efac;border-color:rgba(34,197,94,.3);}
+.day-btn.active{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border-color:transparent;animation:glow 3s ease-in-out infinite;}
+.day-btn .dnum{width:22px;height:22px;border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;background:rgba(255,255,255,.1);}
+.day-btn.active .dnum{background:rgba(255,255,255,.25);}
+.today-pill{margin-left:auto;font-size:9px;font-weight:700;padding:2px 6px;border-radius:20px;background:rgba(255,255,255,.2);color:#fff;white-space:nowrap;animation:pulse 2s ease-in-out infinite;}
+
+/* Panels */
+.day-panel{display:none;}
+.day-panel.show{display:block;animation:panelIn .3s ease forwards;}
+
+/* Diet content styling */
+.diet-content h2{font-size:1rem;font-weight:800;color:#86efac;margin:1.2rem 0 .6rem;padding:8px 13px;background:linear-gradient(135deg,rgba(34,197,94,.1),rgba(16,185,129,.05));border-left:3px solid #22c55e;border-radius:0 9px 9px 0;}
+.diet-content h3{font-size:.85rem;font-weight:700;color:#93c5fd;margin:.9rem 0 .4rem;padding:6px 10px;background:rgba(59,130,246,.08);border-radius:8px;border:1px solid rgba(59,130,246,.12);display:flex;align-items:center;gap:5px;}
+.diet-content h3::before{content:'🍽️';font-size:.8rem;}
+.diet-content ul{list-style:none;padding-left:4px;margin:.3rem 0;}
+.diet-content ul li{padding:2px 0;color:rgba(255,255,255,.6);font-size:.8rem;display:flex;align-items:flex-start;gap:5px;line-height:1.6;}
+.diet-content ul li::before{content:'›';color:#22c55e;font-weight:900;flex-shrink:0;font-size:.9rem;}
+.diet-content strong{color:rgba(255,255,255,.9);font-weight:700;}
+.diet-content p{color:rgba(255,255,255,.5);line-height:1.7;margin:.3rem 0;font-size:.8rem;}
+.diet-content blockquote{border-left:3px solid rgba(249,115,22,.5);padding:8px 12px;background:rgba(249,115,22,.06);border-radius:0 8px 8px 0;color:rgba(255,255,255,.5);font-size:.8rem;margin:.5rem 0;}
+
+.scrollbar-c::-webkit-scrollbar{width:3px;}
+.scrollbar-c::-webkit-scrollbar-track{background:rgba(255,255,255,.02);}
+.scrollbar-c::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#22c55e,#16a34a);border-radius:10px;}
+
+.meal-tag{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.action-btn{width:100%;padding:9px 12px;border-radius:10px;font-size:12px;font-weight:600;transition:all .2s;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;border:1.5px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);}
+.action-btn:hover{background:rgba(34,197,94,.1);color:#86efac;border-color:rgba(34,197,94,.25);}
+.action-btn.danger:hover{background:rgba(249,115,22,.1);color:#fdba74;border-color:rgba(249,115,22,.25);}
+.divider{height:1px;background:linear-gradient(90deg,transparent,rgba(34,197,94,.2),transparent);margin:8px 0;}
+
+/* Mobile day tabs */
+.day-tabs{display:none;}
+@media(max-width:1023px){
+  .day-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;}
+  .day-tabs::-webkit-scrollbar{display:none;}
+  .day-tab{flex-shrink:0;padding:7px 13px;border-radius:20px;font-size:12px;font-weight:700;border:1.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:rgba(255,255,255,.45);cursor:pointer;transition:all .2s;white-space:nowrap;}
+  .day-tab.active{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;border-color:transparent;}
+  .sidebar-days{display:none;}
+}
+@media(min-width:1024px){.day-tabs{display:none;}.sidebar-days{display:flex;flex-direction:column;gap:6px;}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash-bg">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-5 relative z-10">
+
+    <!-- Greeting -->
+    <div style="animation:fadeUp .4s ease both" class="mb-5">
+      <p class="text-xs font-semibold tracking-widest mb-1" style="color:rgba(134,239,172,.5)">WELCOME BACK</p>
+      <h1 class="text-lg font-extrabold">
+        <span style="color:rgba(255,255,255,.85)" id="greetingText">Hello,&nbsp;</span>
+        <span class="shimmer-text">{{ user.first_name|default:user.username }}!</span>
+      </h1>
+      <div class="flex flex-wrap gap-2 mt-2">
+        <span class="meal-tag" style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:#86efac">👤 {{ user.username }}</span>
+        {% if user.email %}<span class="meal-tag" style="background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);color:#93c5fd">📧 {{ user.email|truncatechars:24 }}</span>{% endif %}
+        <span class="meal-tag" style="background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.2);color:#d8b4fe">🥗 {{ profile.food_preference|title }}</span>
+        <span class="meal-tag" style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2);color:#fcd34d">📅 Today: {{ today_name }}</span>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+      <div class="stat-card" style="background:linear-gradient(135deg,rgba(34,197,94,.15),rgba(16,185,129,.07));border:1px solid rgba(34,197,94,.2);animation-delay:.05s">
+        <div class="text-2xl mb-1">⚖️</div>
+        <div class="text-xl font-extrabold" style="color:#86efac">{{ profile.current_weight_kg }}<span class="text-xs font-normal opacity-60">kg</span></div>
+        <div class="text-xs mt-0.5" style="color:rgba(134,239,172,.6)">Current Weight</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg,rgba(59,130,246,.15),rgba(37,99,235,.07));border:1px solid rgba(59,130,246,.2);animation-delay:.1s">
+        <div class="text-2xl mb-1">🎯</div>
+        <div class="text-xl font-extrabold" style="color:#93c5fd">{{ profile.target_weight_kg }}<span class="text-xs font-normal opacity-60">kg</span></div>
+        <div class="text-xs mt-0.5" style="color:rgba(147,197,253,.6)">Target Weight</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg,rgba(249,115,22,.15),rgba(239,68,68,.07));border:1px solid rgba(249,115,22,.2);animation-delay:.15s">
+        <div class="text-2xl mb-1">🔥</div>
+        <div class="text-xl font-extrabold" style="color:#fdba74">{{ calories }}<span class="text-xs font-normal opacity-60">kcal</span></div>
+        <div class="text-xs mt-0.5" style="color:rgba(253,186,116,.6)">Daily Calories</div>
+      </div>
+      <div class="stat-card" style="background:linear-gradient(135deg,rgba(168,85,247,.15),rgba(139,92,246,.07));border:1px solid rgba(168,85,247,.2);animation-delay:.2s">
+        <div class="text-2xl mb-1">💪</div>
+        <div class="text-xl font-extrabold" style="color:#d8b4fe">{{ protein }}<span class="text-xs font-normal opacity-60">g</span></div>
+        <div class="text-xs mt-0.5" style="color:rgba(216,180,254,.6)">Daily Protein</div>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="glass rounded-2xl p-4 mb-4" style="animation:fadeUp .5s .15s ease both">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
+        <div>
+          <p class="font-bold text-sm" style="color:rgba(255,255,255,.85)">🏃 Weight Loss Journey</p>
+          <p class="text-xs mt-0.5" style="color:rgba(255,255,255,.3)">{{ profile.current_weight_kg }}kg → {{ profile.target_weight_kg }}kg · {{ profile.duration_weeks }} weeks</p>
+        </div>
+        <div class="flex gap-2">
+          <div class="text-center px-3 py-1.5 rounded-xl" style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.18)">
+            <div class="text-sm font-extrabold" style="color:#86efac">{{ bmi }}</div>
+            <div class="text-xs" style="color:rgba(255,255,255,.3)">BMI</div>
+          </div>
+          <div class="text-center px-3 py-1.5 rounded-xl" style="background:rgba(249,115,22,.1);border:1px solid rgba(249,115,22,.18)">
+            <div class="text-sm font-extrabold" style="color:#fdba74">{{ profile.duration_weeks }}w</div>
+            <div class="text-xs" style="color:rgba(255,255,255,.3)">Duration</div>
+          </div>
+        </div>
+      </div>
+      {% with diff=profile.current_weight_kg|add:"-"|add:profile.target_weight_kg %}
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-bold" style="color:rgba(255,255,255,.35);min-width:44px;text-align:right">🏁 {{ profile.target_weight_kg }}kg</span>
+        <div class="flex-1 rounded-full h-2 overflow-hidden" style="background:rgba(255,255,255,.06)">
+          <div class="h-2 rounded-full" style="background:linear-gradient(90deg,#22c55e,#34d399);width:0;animation:barFill 1.8s .4s cubic-bezier(.34,1.56,.64,1) forwards;--w:15%"></div>
+        </div>
+        <span class="text-xs font-bold" style="color:rgba(255,255,255,.35);min-width:44px">📍 {{ profile.current_weight_kg }}kg</span>
+      </div>
+      <div class="flex justify-between text-xs mt-1" style="color:rgba(255,255,255,.18);padding:0 46px">
+        <span>Goal</span><span>Start</span>
+      </div>
+      {% endwith %}
+    </div>
+
+    <!-- Mobile Day Tabs -->
+    {% if days_data %}
+    <div class="day-tabs mb-3" id="mobileTabs">
+      {% for d in days_data %}
+      <button class="day-tab {% if d.is_today %}active{% endif %}" onclick="showDay({{ d.num }})">
+        {{ d.emoji }} {{ d.name }}{% if d.is_today %} ✦{% endif %}
+      </button>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Grid -->
+    <div class="grid lg:grid-cols-4 gap-4">
+
+      <!-- Sidebar (desktop only) -->
+      <div class="lg:col-span-1" style="animation:fadeUp .5s .2s ease both">
+        <div class="glass rounded-2xl p-4 lg:sticky lg:top-20">
+          <p class="text-xs font-bold tracking-widest mb-3" style="color:rgba(134,239,172,.4)">📅 7-DAY PLAN</p>
+          <div class="sidebar-days" id="sidebarDays">
+            {% for d in days_data %}
+            <button onclick="showDay({{ d.num }})" id="btn-{{ d.num }}"
+                    class="day-btn {% if d.is_today %}active{% endif %}">
+              <span class="dnum">{{ d.num }}</span>
+              <span>{{ d.emoji }} {{ d.name }}</span>
+              {% if d.is_today %}<span class="today-pill">Today</span>{% endif %}
+            </button>
+            {% endfor %}
+          </div>
+          <div class="divider"></div>
+          <div class="flex flex-col gap-2 mt-2">
+            <a href="{% url 'setup_profile' %}" class="action-btn">✏️ Edit Profile</a>
+            <form method="post" action="{% url 'regenerate_plan' %}">
+              {% csrf_token %}
+              <button type="submit" class="action-btn danger">🔄 Regenerate Plan</button>
+            </form>
+          </div>
+          {% if plan %}
+          <p class="text-xs mt-3 text-center" style="color:rgba(255,255,255,.2)">Generated {{ plan.generated_at|date:"M d, Y" }}</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Diet Plan Panel -->
+      <div class="lg:col-span-3" style="animation:fadeUp .5s .1s ease both">
+        {% if days_data and days_data.0.html %}
+
+        <div class="glass rounded-2xl overflow-hidden">
+          <!-- Header -->
+          <div class="p-4 sm:p-5" style="background:linear-gradient(135deg,rgba(34,197,94,.1),rgba(16,185,129,.05));border-bottom:1px solid rgba(34,197,94,.1)">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold" style="color:rgba(255,255,255,.92)">Your 7-Day Diet Plan 🥗</h2>
+                <p class="text-xs mt-0.5" style="color:rgba(134,239,172,.5)">Personalized · Mon to Sun · No repeats</p>
+              </div>
+              <div class="text-3xl">🤖</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mt-3">
+              <span class="meal-tag" style="background:rgba(34,197,94,.12);color:#86efac;border:1px solid rgba(34,197,94,.18)">🔥 {{ calories }} kcal</span>
+              <span class="meal-tag" style="background:rgba(168,85,247,.12);color:#d8b4fe;border:1px solid rgba(168,85,247,.18)">💪 {{ protein }}g protein</span>
+              <span class="meal-tag" style="background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.18)">🥗 {{ profile.food_preference|title }}</span>
+              <span class="meal-tag" style="background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.18)" id="activeDayTag">📅 {{ today_name }}</span>
+            </div>
+          </div>
+
+          <!-- Day Panels -->
+          {% for d in days_data %}
+          <div id="panel-{{ d.num }}" class="day-panel {% if d.is_today %}show{% endif %} p-4 sm:p-5 overflow-y-auto scrollbar-c" style="max-height:72vh">
+            <!-- Panel header -->
+            <div class="flex items-center gap-3 mb-4 pb-3" style="border-bottom:1px solid rgba(255,255,255,.05)">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg flex-shrink-0" style="background:linear-gradient(135deg,#22c55e,#16a34a)">{{ d.emoji }}</div>
+              <div class="flex-1">
+                <div class="font-extrabold text-sm" style="color:#86efac">{{ d.name }}</div>
+                <div class="text-xs" style="color:rgba(255,255,255,.25)">Day {{ d.num }} of 7</div>
+              </div>
+              {% if d.is_today %}
+              <span class="meal-tag" style="background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.35);color:#86efac">
+                <span style="width:5px;height:5px;border-radius:50%;background:#22c55e;display:inline-block;animation:pulse 1.5s ease-in-out infinite"></span>
+                &nbsp;Today
+              </span>
+              {% endif %}
+            </div>
+            <div class="diet-content">{{ d.html|safe }}</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% else %}
+        <!-- No plan state -->
+        <div class="glass rounded-2xl p-12 text-center" style="animation:fadeUp .5s ease both">
+          <div class="text-6xl mb-4">🤖</div>
+          <h3 class="text-lg font-extrabold mb-2" style="color:rgba(255,255,255,.88)">No Diet Plan Yet</h3>
+          <p class="text-sm mb-6" style="color:rgba(255,255,255,.35)">Generate your personalized 7-day AI meal plan with South Indian, North Indian & Chinese meals</p>
+          <a href="{% url 'generate_plan' %}"
+             class="inline-flex items-center gap-2 text-white font-bold px-8 py-3 rounded-xl text-sm transition-all hover:scale-105"
+             style="background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 10px 28px rgba(34,197,94,.35)">
+            🚀 Generate My Plan
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// Real-time greeting based on browser local time
+(function(){
+  var h = new Date().getHours();
+  var g = h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : h < 21 ? 'Good Evening' : 'Good Night';
+  var el = document.getElementById('greetingText');
+  if(el) el.textContent = g + ',\u00a0';
+})();
+
+// active tracks which day panel is currently shown
+var active = {{ today_day }};
+
+function showDay(day) {
+  // hide old panel
+  var op = document.getElementById('panel-' + active);
+  if (op) op.classList.remove('show');
+
+  // deactivate old sidebar btn
+  var ob = document.getElementById('btn-' + active);
+  if (ob) ob.classList.remove('active');
+
+  // deactivate old mobile tab
+  var tabs = document.querySelectorAll('.day-tab');
+  tabs.forEach(function(t){ t.classList.remove('active'); });
+
+  // show new panel
+  active = day;
+  var np = document.getElementById('panel-' + day);
+  if (np) { np.classList.add('show'); np.scrollTop = 0; }
+
+  // activate new sidebar btn
+  var nb = document.getElementById('btn-' + day);
+  if (nb) nb.classList.add('active');
+
+  // activate new mobile tab (index = day-1)
+  if (tabs[day-1]) tabs[day-1].classList.add('active');
+
+  // update header tag
+  var dayNames = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  var tag = document.getElementById('activeDayTag');
+  if (tag) tag.textContent = '📅 ' + dayNames[day-1];
+}
+
+// On load: make sure correct panel is visible
+document.addEventListener('DOMContentLoaded', function() {
+  // hide all panels first
+  for (var i = 1; i <= 7; i++) {
+    var p = document.getElementById('panel-' + i);
+    if (p) p.classList.remove('show');
+  }
+  // show today's panel
+  var tp = document.getElementById('panel-' + active);
+  if (tp) tp.classList.add('show');
+});
+</script>
+{% endblock %}
